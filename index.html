@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="8">
+<meta name="app-version" content="9">
 <meta name="theme-color" content="#cfe8fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -85,7 +85,7 @@ header{padding:0 0 6px}
 </section>
 
 <style>
-#tideSvg{width:100%;height:210px;display:block}
+#tideSvg{width:calc(100% + 20px);margin-inline:-10px;height:210px;display:block}
 #trange{margin:8px 0 0;font-size:16px}
 .expl{margin-top:12px;background:rgba(255,255,255,.7);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45}.expl p{margin:0 0 6px}.expl p:last-child{margin:0}
 .ext{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
@@ -213,7 +213,7 @@ function tideAt(ex,t){
 }
 const fm=(v,d=1)=>v.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
 function drawTide(ex,t0,maj){
- const svg=$('tideSvg'),W=svg.clientWidth||600,Hh=210,pl=40,pr=86,pt=12,pb=24;
+ const svg=$('tideSvg'),W=svg.clientWidth||600,Hh=210,pl=30,pr=66,pt=12,pb=24;
  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
  if(ex.length<2){svg.innerHTML=`<text x="${W/2}" y="100" fill="#5d5677" text-anchor="middle" font-size="15">Sin tabla SHN cargada para este día</text>`;$('trange').textContent='';return}
  const top=Math.max(13,Math.ceil(Math.max(...ex.map(e=>e.h)))),bot=0;
@@ -222,19 +222,19 @@ function drawTide(ex,t0,maj){
  const fishes=maj.map(m=>{const a=X(Math.max(m.a,t0)),b=X(Math.min(m.b,t0+24*H));if(b-a<14)return'';const cx=(a+b)/2;
   return [0,1,2].map(i=>`<g transform="translate(${cx-9.5+(i%2?3:-3)} ${pt+2+i*13}) scale(.56)" stroke="#2b2540" stroke-width="1.6" stroke-linejoin="round">${ICN.fish}</g>`).join('')}).join('');
  const bands=maj.map(m=>`<rect x="${X(Math.max(m.a,t0))}" y="${pt}" width="${Math.max(0,X(Math.min(m.b,t0+24*H))-X(Math.max(m.a,t0)))}" height="${Hh-pt-pb}" fill="#f59ab5" opacity=".4"/>`).join('');
- let grid='';for(let v=0;v<=top;v+=2)grid+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b2540" stroke-opacity=".12"/><text x="${pl-6}" y="${Y(v)+4}" fill="#5d5677" font-size="11" text-anchor="end">${v} m</text>`;
- const ticks=[0,6,12,18,24].map(h=>`<text x="${X(t0+h*H)}" y="${Hh-6}" fill="#5d5677" font-size="11" text-anchor="middle">${String(h%24).padStart(2,'0')}h</text>`).join('');
+ let grid='';for(let v=0;v<=top;v+=2)grid+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b2540" stroke-opacity=".12"/><text x="${pl-4}" y="${Y(v)+3.5}" fill="#5d5677" font-size="9.5" text-anchor="end">${v} m</text>`;
+ const ticks=[0,2,4,6,8,10,12,14,16,18,20,22,24].map(h=>`<line x1="${X(t0+h*H)}" x2="${X(t0+h*H)}" y1="${pt}" y2="${Hh-pb+3}" stroke="#2b2540" stroke-opacity="${h%6?.08:.2}"/><text x="${X(t0+h*H)}" y="${Hh-8}" fill="#5d5677" font-size="9.5" font-weight="${h%6?400:600}" text-anchor="middle">${String(h%24).padStart(2,'0')}</text>`).join('')+`<text x="${pl-12}" y="${Hh-8}" fill="#5d5677" font-size="9.5" text-anchor="end">hs</text>`;
  const now=Date.now(),nl=now>t0&&now<t0+24*H?`<line x1="${X(now)}" x2="${X(now)}" y1="${pt}" y2="${Hh-pb}" stroke="#2b2540" stroke-dasharray="3 3"/>`:'';
  const day=ex.filter(e=>e.t>=t0&&e.t<=t0+24*H);
  const dots=day.map(e=>`<circle cx="${X(e.t)}" cy="${Y(e.h)}" r="4" fill="#2f6fa6"/>`).join('');
  let rng='';
- if(vals.length){const mx=Math.max(...(day.length?day.map(e=>e.h):vals)),mn=Math.min(...(day.length?day.map(e=>e.h):vals)),dif=mx-mn,bx=W-pr+12;
+ if(vals.length){const mx=Math.max(...(day.length?day.map(e=>e.h):vals)),mn=Math.min(...(day.length?day.map(e=>e.h):vals)),dif=mx-mn,bx=W-pr+8;
   rng=`<g stroke="#4a3d9e" stroke-width="1.2"><line x1="${pl}" x2="${bx}" y1="${Y(mx)}" y2="${Y(mx)}" stroke-dasharray="4 3"/><line x1="${pl}" x2="${bx}" y1="${Y(mn)}" y2="${Y(mn)}" stroke-dasharray="4 3"/>
   <line x1="${bx}" x2="${bx}" y1="${Y(mx)+3}" y2="${Y(mn)-3}" stroke-width="2"/><path d="M${bx-4} ${Y(mx)+7}l4-5 4 5M${bx-4} ${Y(mn)-7}l4 5 4-5" fill="none" stroke-width="2"/></g>
-  <text x="${bx+6}" y="${Y(mx)+4}" font-size="11" fill="#2b2540">Máx ${fm(mx)} m</text>
-  <text x="${bx+6}" y="${Y(mn)+4}" font-size="11" fill="#2b2540">Mín ${fm(mn)} m</text>
-  <text x="${bx+6}" y="${(Y(mx)+Y(mn))/2-2}" font-size="15" font-weight="700" fill="#4a3d9e">${fm(dif)} m</text>
-  <text x="${bx+6}" y="${(Y(mx)+Y(mn))/2+12}" font-size="10" fill="#5d5677">sube y baja</text>`;
+  <text x="${bx+5}" y="${Y(mx)+3.5}" font-size="9.5" fill="#2b2540">Máx ${fm(mx)} m</text>
+  <text x="${bx+5}" y="${Y(mn)+3.5}" font-size="9.5" fill="#2b2540">Mín ${fm(mn)} m</text>
+  <text x="${bx+5}" y="${(Y(mx)+Y(mn))/2-2}" font-size="13" font-weight="700" fill="#4a3d9e">${fm(dif)} m</text>
+  <text x="${bx+5}" y="${(Y(mx)+Y(mn))/2+10}" font-size="9" fill="#5d5677">sube y baja</text>`;
   $('trange').innerHTML=`${t0===dayStart(0)?'Hoy':'Ese día'} el agua sube y baja <b>${fm(dif)} metros</b>: de ${fm(mn)} m en la bajamar a ${fm(mx)} m en la pleamar.`;
  }
  svg.innerHTML=grid+bands+`<g filter="url(#wcs)"><path d="${d}L${X(t0+24*H)},${Y(0)}L${X(t0)},${Y(0)}z" fill="#8cc4ec" opacity=".55"/></g><path d="${d}" fill="none" stroke="#2f6fa6" stroke-width="3" filter="url(#wcl)"/>`+rng+fishes+dots+nl+ticks;
