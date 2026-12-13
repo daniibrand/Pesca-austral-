@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#081521">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Pesca Austral">
+<title>Pesca Austral</title>
+<meta name="claude:search" content="Prototipo de app de pronóstico de pesca de mar para Río Gallegos y Punta Loyola. Muestra por día los períodos solunares, un índice estimado de actividad, la marea según las tablas oficiales del SHN, el sol, la luna y el clima. Estilo de app móvil oscura, parecida a apps de tablas de mareas y solunares.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#081521;--panel:#10263a;--line:#1d3b55;--ink:#eef4f8;--mute:#9fb4c6;--sea:#2f8fc0;--acc:#ff7a1a;--ok:#5cc08a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
+h2{font-size:22px;margin-bottom:10px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+.card{background:var(--panel);border-radius:18px;padding:16px;margin:12px 0}
+.mute{color:var(--mute);font-size:14px}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:#0c1f30;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
+button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:linear-gradient(180deg,#0f3550,#081521);padding:18px 0 6px}
+.top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:36px;flex:1 1 100%}
+#spot{flex:1 1 220px}
+.days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 0 4px}
+.days button{flex:none;scroll-snap-align:start;width:64px;min-height:64px;display:grid;place-items:center;line-height:1.1;border-radius:14px;background:var(--panel)}
+.days button b{font-size:22px;font-family:"Barlow Condensed"}
+.days button[aria-pressed=true]{background:var(--sea);border-color:var(--sea)}
+</style>
+<header>
+ <div class="wrap">
+  <div class="top">
+   <h1>Pesca Austral</h1>
+   <select id="spot" aria-label="Lugar de pesca"></select>
+  </div>
+  <div class="days" id="days"></div>
+ </div>
+</header>
+
+<style>
+.hero{display:grid;grid-template-columns:minmax(0,1fr) 150px minmax(0,1fr);gap:8px;align-items:center;text-align:center}
+.hero .per{font-size:14px;color:var(--mute)}.hero .per b{display:block;color:var(--ink);font-size:18px;font-weight:600}
+.ring{position:relative;width:150px;height:150px}.ring svg{width:100%;height:100%}
+.ring .big{position:absolute;inset:0;display:grid;place-items:center;font-size:54px}
+#lvl{margin-top:6px;font-size:18px}
+#why{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
+#why span{background:#0c1f30;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px;color:var(--mute)}
+@media(max-width:480px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ring{grid-column:1/-1;grid-row:1;margin:auto}}
+</style>
+<main class="wrap">
+<section class="card">
+ <div class="hero">
+  <div class="per">Períodos mayores<div id="maj"></div></div>
+  <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1d3b55" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#2f8fc0" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 50 50)"/></svg><div class="big" id="score">–</div></div>
+  <div class="per">Períodos menores<div id="min"></div></div>
+ </div>
+ <div style="text-align:center" id="lvl"></div>
+ <div id="why"></div>
+ <p class="mute" style="text-align:center;margin:8px 0 0">Índice estimado: combina luna, solunares al amanecer/atardecer, cambio de marea, presión y viento.</p>
+</section>
+
+<style>
+#tideSvg{width:100%;height:170px;display:block}
+.ext{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
+.ext div{background:#0c1f30;border-radius:12px;padding:8px 10px}
+.ext b{font-size:20px;font-family:"Barlow Condensed"}.ext .h{color:var(--sea);font-weight:600}
+.src{display:inline-block;background:#173a26;color:var(--ok);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
+.src.warn{background:#3a2a17;color:var(--acc)}
+</style>
+<section class="card">
+ <h2>Marea <span id="tsrc" class="src"></span></h2>
+ <svg id="tideSvg" role="img" aria-label="Curva de marea del día"></svg>
+ <div class="ext" id="ext"></div>
+ <p class="mute" id="tnote"></p>
+</section>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.kv{display:grid;grid-template-columns:auto auto;gap:4px 14px;justify-content:start}
+.kv dt{color:var(--mute)}.kv dd{margin:0;font-weight:600}
+@media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}}
+</style>
+<div class="grid2">
+ <section class="card"><h2>Sol</h2><dl class="kv" id="sun"></dl></section>
+ <section class="card"><h2>Luna</h2><dl class="kv" id="moon"></dl></section>
+</div>
+
+<section class="card">
+ <h2>Tiempo</h2>
+ <dl class="kv" id="wx"><dt>Estado</dt><dd>Cargando…</dd></dl>
+ <p class="mute" id="wxnote"></p>
+</section>
+
+<style>
+#cmp table{width:100%;border-collapse:collapse;font-size:15px}
+#cmp td,#cmp th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start}
+</style>
+<section class="card" id="cmp">
+ <h2>Control: SHN vs. modelo Open-Meteo</h2>
+ <p class="mute">La marea que ves arriba sale siempre del SHN. Esta tabla mide cuánto se aleja el modelo global (grilla de ~8 km) de la tabla oficial, para decidir si sirve de respaldo.</p>
+ <div id="cmpBody" class="mute">Sin datos del modelo todavía.</div>
+</section>
+
+<style>
+.add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.add input:first-child{grid-column:1/-1}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row button{flex:1}
+.primary{background:var(--acc);border-color:var(--acc);color:#1a0d02;font-weight:600}
+</style>
+<section class="card">
+ <h2>Agregar mi lugar</h2>
+ <form id="addf" class="add">
+  <input id="nm" placeholder="Nombre (ej. Muelle viejo)" required>
+  <input id="la" inputmode="decimal" placeholder="Latitud (-51.61)" required>
+  <input id="lo" inputmode="decimal" placeholder="Longitud (-69.02)" required>
+ </form>
+ <div class="row"><button id="gps" type="button">Usar mi GPS</button><button class="primary" type="submit" form="addf">Guardar lugar</button></div>
+ <p class="mute" id="addmsg">Solo se aceptan puntos dentro de Argentina y el Mar Argentino. La marea se toma del puerto SHN más cercano (Punta Loyola o Puerto Río Gallegos).</p>
+</section>
+<p class="mute" style="margin:18px 0 40px">Marea: Servicio de Hidrografía Naval (tablas oficiales). Clima: Open-Meteo. Sol y luna: cálculo astronómico en el teléfono (SunCalc). Coordenadas de los lugares precargados aproximadas.</p>
+</main>
+
+<script src="vendor/suncalc.js"></script>
+
+<script>
+{
+const TZ='America/Argentina/Rio_Gallegos', H=3600e3, M=60e3;
+const PORTS={LOYO:{name:'Punta Loyola (Muelle Pte. Illia)',lat:-51.605,lon:-69.015},TURB:{name:'Muelle El Turbio (Pto. Río Gallegos)',lat:-51.619,lon:-69.205}};
+const BASE=[
+ {id:'loyola',name:'Punta Loyola – muelle',lat:-51.605,lon:-69.015},
+ {id:'costanera',name:'Estuario – costanera Río Gallegos',lat:-51.619,lon:-69.205}
+];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+let spots=BASE.concat(store.get('pa_spots',[]));
+let cur=store.get('pa_cur','loyola'), dayIx=0, wx=null, om=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hm=t=>new Date(t).toLocaleTimeString('es-AR',{timeZone:TZ,hour:'2-digit',minute:'2-digit',hour12:false});
+const ymd=t=>new Date(t).toLocaleDateString('en-CA',{timeZone:TZ});
+// día local ART (UTC-3, sin horario de verano): 00:00 local = 03:00 UTC
+const todayStart=()=>{const [y,m,d]=ymd(Date.now()).split('-').map(Number);return Date.UTC(y,m-1,d,3)};
+const dayStart=i=>todayStart()+i*24*H;
+const dist=(a,b)=>Math.hypot(a.lat-b.lat,(a.lon-b.lon)*Math.cos(a.lat*Math.PI/180));
+const portFor=s=>Object.keys(PORTS).sort((a,b)=>dist(s,PORTS[a])-dist(s,PORTS[b]))[0];
+const inArg=(la,lo)=>la<=-21.7&&la>=-55.2&&lo>=-73.6&&lo<=-53.5;
+
+function renderSpots(){
+ $('spot').innerHTML=spots.map(s=>`<option value="${esc(s.id)}"${s.id===cur?' selected':''}>${esc(s.name)}</option>`).join('');
+ if(!spots.some(s=>s.id===cur)){cur=spots[0].id}
+}
+function renderDays(){
+ $('days').innerHTML=[0,1,2,3,4,5,6].map(i=>{const t=dayStart(i)+12*H;const d=new Date(t);
+  return `<button type="button" data-i="${i}" aria-pressed="${i===dayIx}"><span><b>${d.toLocaleDateString('es-AR',{timeZone:TZ,day:'numeric'})}</b><br>${d.toLocaleDateString('es-AR',{timeZone:TZ,weekday:'short'})}</span></button>`}).join('');
+}
+
+// --- solunar ---
+function solunar(s,t0){
+ const step=4*M, alt=[];
+ for(let t=t0-step;t<=t0+24*H+step;t+=step)alt.push([t,SunCalc.getMoonPosition(new Date(t),s.lat,s.lon).altitude]);
+ const maj=[];
+ for(let i=1;i<alt.length-1;i++){const[a,b,c]=[alt[i-1][1],alt[i][1],alt[i+1][1]];
+  if((b>a&&b>=c)||(b<a&&b<=c)){const t=alt[i][0];if(t>=t0&&t<t0+24*H)maj.push({t,up:b>0})}}
+ const mt=SunCalc.getMoonTimes(new Date(t0+12*H),s.lat,s.lon);
+ const min=[mt.rise,mt.set].filter(Boolean).map(d=>({t:+d,k:d===mt.rise?'salida':'puesta'})).filter(x=>x.t>=t0&&x.t<t0+24*H).sort((a,b)=>a.t-b.t);
+ return{maj:maj.map(x=>({a:x.t-75*M,b:x.t+75*M,t:x.t})),min:min.map(x=>({a:x.t-50*M,b:x.t+50*M,t:x.t,k:x.k})),mt};
+}
+
+// --- marea SHN ---
+function tideExt(port,t0,t1){
+ const src=(window.SHN&&SHN.ports&&SHN.ports[port])||[];
+ return src.map(e=>({t:Date.parse(e.t),h:e.h})).filter(e=>e.t>=t0&&e.t<=t1).sort((a,b)=>a.t-b.t);
+}
+function tideAt(ex,t){
+ for(let i=0;i<ex.length-1;i++){const a=ex[i],b=ex[i+1];if(t>=a.t&&t<=b.t){const f=(t-a.t)/(b.t-a.t);return a.h+(b.h-a.h)*(1-Math.cos(Math.PI*f))/2}}
+ return null;
+}
+function drawTide(ex,t0,maj){
+ const svg=$('tideSvg'),W=svg.clientWidth||600,Hh=170,p=24;
+ svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
+ if(ex.length<2){svg.innerHTML=`<text x="${W/2}" y="85" fill="#9fb4c6" text-anchor="middle" font-size="15">Sin tabla SHN cargada para este día</text>`;return}
+ const hs=ex.map(e=>e.h),lo=Math.min(...hs),hi=Math.max(...hs);
+ const X=t=>p+(t-t0)/(24*H)*(W-2*p),Y=h=>Hh-p-(h-lo)/((hi-lo)||1)*(Hh-2*p);
+ let d='';for(let t=t0;t<=t0+24*H;t+=10*M){const h=tideAt(ex,t);if(h!=null)d+=(d?'L':'M')+X(t).toFixed(1)+','+Y(h).toFixed(1)}
+ const bands=maj.map(m=>`<rect x="${X(Math.max(m.a,t0))}" y="0" width="${Math.max(0,X(Math.min(m.b,t0+24*H))-X(Math.max(m.a,t0)))}" height="${Hh-p}" fill="#ff7a1a" opacity=".14"/>`).join('');
+ const ticks=[0,6,12,18,24].map(h=>`<text x="${X(t0+h*H)}" y="${Hh-6}" fill="#9fb4c6" font-size="12" text-anchor="middle">${String(h%24).padStart(2,'0')}h</text>`).join('');
+ const now=Date.now(),nl=now>t0&&now<t0+24*H?`<line x1="${X(now)}" x2="${X(now)}" y1="4" y2="${Hh-p}" stroke="#eef4f8" stroke-dasharray="3 3"/>`:'';
+ const dots=ex.filter(e=>e.t>=t0&&e.t<=t0+24*H).map(e=>`<circle cx="${X(e.t)}" cy="${Y(e.h)}" r="4" fill="#2f8fc0"/>`).join('');
+ svg.innerHTML=bands+`<path d="${d}" fill="none" stroke="#2f8fc0" stroke-width="3"/>`+dots+nl+ticks;
+}
+
+// --- índice ---
+function score(s,t0,sol,ex){
+ const why=[];let sc=30;
+ const ill=SunCalc.getMoonIllumination(new Date(t0+12*H));
+ const ph=Math.min(ill.fraction,1-ill.fraction); // 0 en luna nueva/llena
+ const lp=Math.round(20*(1-ph/0.5));sc+=lp;if(lp>=14)why.push(ill.fraction>.5?'Luna llena cerca':'Luna nueva cerca');
+ const st=SunCalc.getTimes(new Date(t0+12*H),s.lat,s.lon),dawn=+st.sunrise,dusk=+st.sunset;
+ const near=(a,b)=>Math.abs(a-b)<90*M;
+ if(sol.maj.concat(sol.min).some(p=>near(p.t,dawn)||near(p.t,dusk))){sc+=15;why.push('Solunar al amanecer/atardecer')}
+ const turns=ex.filter(e=>e.t>=t0&&e.t<t0+24*H);
+ if(turns.some(e=>sol.maj.some(m=>e.t>=m.a-30*M&&e.t<=m.b+30*M))){sc+=15;why.push('Cambio de marea en período mayor')}
+ if(turns.length>1){const r=Math.max(...turns.map(e=>e.h))-Math.min(...turns.map(e=>e.h));if(r>9){sc+=5;why.push('Marea de sicigias (rango '+r.toFixed(1)+' m)')}}
+ if(wx){const i0=wx.hourly.time.findIndex(x=>Date.parse(x+':00-03:00')>=t0);
+  if(i0>=0){const pr=wx.hourly.pressure_msl,dp=pr[Math.min(i0+18,pr.length-1)]-pr[i0];
+   if(dp<-1&&dp>-6){sc+=8;why.push('Presión bajando suave')}else if(dp<=-6){sc-=10;why.push('Presión cayendo fuerte')}
+   const w=Math.max(...wx.hourly.wind_speed_10m.slice(i0,i0+24));if(w>40){sc-=20;why.push('Viento fuerte ('+Math.round(w)+' km/h)')}else if(w>28){sc-=8;why.push('Viento moderado')}}}
+ return{sc:Math.max(0,Math.min(100,Math.round(sc))),why};
+}
+const level=v=>v>=75?'Actividad alta':v>=50?'Actividad media':v>=30?'Actividad baja':'Actividad muy baja';
+
+const card=(dt,dd)=>`<dt>${dt}</dt><dd>${dd}</dd>`;
+const phaseName=p=>p<.03||p>.97?'Luna nueva':p<.22?'Creciente cóncava':p<.28?'Cuarto creciente':p<.47?'Creciente gibosa':p<.53?'Luna llena':p<.72?'Menguante gibosa':p<.78?'Cuarto menguante':'Menguante cóncava';
+
+function render(){
+ const s=spots.find(x=>x.id===cur)||spots[0],t0=dayStart(dayIx),port=portFor(s);
+ const sol=solunar(s,t0),ex=tideExt(port,t0-14*H,t0+38*H);
+ const span=x=>`<b>${hm(x.a)} – ${hm(x.b)}</b>`;
+ $('maj').innerHTML=sol.maj.map(span).join('')||'<b>—</b>';
+ $('min').innerHTML=sol.min.map(span).join('')||'<b>—</b>';
+ const {sc,why}=score(s,t0,sol,ex);
+ $('score').textContent=sc;$('arc').setAttribute('stroke-dasharray',`${sc} 100`);$('lvl').textContent=level(sc);
+ $('why').innerHTML=why.map(w=>`<span>${esc(w)}</span>`).join('');
+ drawTide(ex,t0,sol.maj);
+ const day=ex.filter(e=>e.t>=t0&&e.t<t0+24*H);
+ $('ext').innerHTML=day.map((e,i)=>{const prev=ex[ex.indexOf(e)-1],hi=prev?e.h>prev.h:e.h>(ex[ex.indexOf(e)+1]||e).h;
+  return `<div><span class="mute">${hi?'Pleamar':'Bajamar'}</span><br><b>${hm(e.t)}</b> <span class="h">${e.h.toFixed(2)} m</span></div>`}).join('');
+ const has=day.length>0;
+ $('tsrc').textContent=has?'Fuente SHN':'Sin tabla SHN';$('tsrc').className='src'+(has?'':' warn');
+ $('tnote').textContent=has?`Puerto SHN: ${PORTS[port].name}. Alturas sobre el plano de reducción de la carta. Franjas naranjas: períodos mayores.${SHN.actualizado?' Tablas actualizadas el '+SHN.actualizado+'.':''}`:`No hay datos SHN cargados para esta fecha en ${PORTS[port].name}.`;
+ const st=SunCalc.getTimes(new Date(t0+12*H),s.lat,s.lon);
+ const dl=(+st.sunset-+st.sunrise)/M;
+ $('sun').innerHTML=card('Amanecer',hm(st.sunrise))+card('Atardecer',hm(st.sunset))+card('Luz de día',`${Math.floor(dl/60)} h ${Math.round(dl%60)} min`)+card('Hora dorada',hm(st.goldenHour));
+ const il=SunCalc.getMoonIllumination(new Date(t0+12*H));
+ $('moon').innerHTML=card('Fase',phaseName(il.phase))+card('Iluminación',Math.round(il.fraction*100)+'%')+card('Salida',sol.mt.rise?hm(sol.mt.rise):'—')+card('Puesta',sol.mt.set?hm(sol.mt.set):'—');
+ renderWx(t0);renderCmp(port,t0);
+}
+
+function renderWx(t0){
+ if(!wx){return}
+ const d=wx.daily,i=d.time.indexOf(ymd(t0+12*H));
+ if(i<0){$('wx').innerHTML=card('Estado','Fuera del pronóstico');return}
+ const dirs=['N','NE','E','SE','S','SO','O','NO'],dir=dirs[Math.round(d.wind_direction_10m_dominant[i]/45)%8];
+ $('wx').innerHTML=card('Temperatura',`${Math.round(d.temperature_2m_min[i])}° / ${Math.round(d.temperature_2m_max[i])}°C`)+card('Prob. lluvia',d.precipitation_probability_max[i]+'%')+card('Viento',`${Math.round(d.wind_speed_10m_max[i])} km/h ${dir}`)+card('Ráfagas',Math.round(d.wind_gusts_10m_max[i])+' km/h')+card('UV máx.',Math.round(d.uv_index_max[i]));
+ $('wxnote').textContent='Pronóstico Open-Meteo para el punto elegido.';
+}
+
+function omExtremes(){
+ if(!om)return[];const t=om.hourly.time.map(x=>Date.parse(x+':00-03:00')),h=om.hourly.sea_level_height_msl,out=[];
+ for(let i=1;i<h.length-1;i++){if(h[i]==null)continue;if((h[i]>h[i-1]&&h[i]>=h[i+1])||(h[i]<h[i-1]&&h[i]<=h[i+1]))out.push({t:t[i],h:h[i],hi:h[i]>h[i-1]})}
+ return out;
+}
+function renderCmp(port,t0){
+ const o=omExtremes(),s=tideExt(port,t0-6*H,t0+30*H);
+ if(!o.length||s.length<2){$('cmpBody').textContent=om?'El modelo no devolvió altura del mar para este punto.':'Sin datos del modelo todavía (se cargan con conexión a internet).';return}
+ const rows=s.filter(e=>e.t>=t0&&e.t<t0+24*H).map(e=>{const i=s.indexOf(e),hi=e.h>(s[i-1]||s[i+1]).h;
+  const m=o.filter(x=>x.hi===hi).sort((a,b)=>Math.abs(a.t-e.t)-Math.abs(b.t-e.t))[0];
+  return{e,hi,m,dt:m?Math.round((m.t-e.t)/M):null}});
+ const rS=Math.max(...s.map(e=>e.h))-Math.min(...s.map(e=>e.h));
+ const oo=o.filter(x=>x.t>=t0-6*H&&x.t<t0+30*H),rO=oo.length>1?Math.max(...oo.map(e=>e.h))-Math.min(...oo.map(e=>e.h)):0;
+ const lag=rows.filter(r=>r.dt!=null).map(r=>Math.abs(r.dt)),ml=lag.length?Math.round(lag.reduce((a,b)=>a+b)/lag.length):null;
+ $('cmpBody').innerHTML=`<table><thead><tr><th>Tipo</th><th>SHN</th><th>Modelo</th><th>Desfase</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.hi?'Pleamar':'Bajamar'}</td><td>${hm(r.e.t)}</td><td>${r.m?hm(r.m.t):'—'}</td><td>${r.dt==null?'—':(r.dt>0?'+':'')+r.dt+' min'}</td></tr>`).join('')}</tbody></table>
+ <p>Rango del día: SHN <b>${rS.toFixed(2)} m</b> · modelo <b>${rO.toFixed(2)} m</b> (${rS?Math.round(rO/rS*100):0}% del real). Desfase medio: <b>${ml??'—'} min</b>.</p>
+ <p class="mute">Criterio propuesto: el modelo solo serviría de respaldo si el desfase medio es menor a 20 min y el rango está entre 85% y 115% del SHN.</p>`;
+}
+
+async function loadWx(){
+ const s=spots.find(x=>x.id===cur)||spots[0],q=`latitude=${s.lat}&longitude=${s.lon}&timezone=${encodeURIComponent(TZ)}&forecast_days=7`;
+ try{
+  const [a,b]=await Promise.all([
+   fetch(`https://api.open-meteo.com/v1/forecast?${q}&hourly=pressure_msl,wind_speed_10m&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,uv_index_max`).then(r=>r.json()),
+   fetch(`https://marine-api.open-meteo.com/v1/marine?${q}&hourly=sea_level_height_msl`).then(r=>r.json()).catch(()=>null)]);
+  wx=a.daily?a:null;om=b&&b.hourly?b:null;
+ }catch(e){wx=null;om=null;$('wx').innerHTML=card('Estado','Sin conexión al servicio de clima');$('wxnote').textContent='Sin señal: el clima se actualiza cuando vuelva la conexión.'}
+ render();
+}
+
+$('spot').addEventListener('change',e=>{cur=e.target.value;store.set('pa_cur',cur);wx=om=null;render();loadWx()});
+$('days').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;dayIx=+b.dataset.i;renderDays();render()});
+$('gps').addEventListener('click',()=>{
+ if(!navigator.geolocation){$('addmsg').textContent='Este navegador no da acceso al GPS. Cargá las coordenadas a mano (en Google Maps: mantené apretado el punto y copiá los números).';return}
+ navigator.geolocation.getCurrentPosition(p=>{$('la').value=p.coords.latitude.toFixed(5);$('lo').value=p.coords.longitude.toFixed(5)},
+  ()=>{$('addmsg').textContent='No se pudo leer el GPS aquí. Cargá las coordenadas a mano (en Google Maps: mantené apretado el punto y copiá los números).'},{enableHighAccuracy:true,timeout:10000});
+});
+$('addf').addEventListener('submit',e=>{e.preventDefault();
+ const la=parseFloat($('la').value.replace(',','.')),lo=parseFloat($('lo').value.replace(',','.')),nm=$('nm').value.trim();
+ if(!nm||isNaN(la)||isNaN(lo)){$('addmsg').textContent='Completá nombre, latitud y longitud.';return}
+ if(!inArg(la,lo)){$('addmsg').textContent='Ese punto queda fuera de la cobertura (Argentina y Mar Argentino).';return}
+ const sp={id:'u'+Date.now(),name:nm,lat:la,lon:lo};spots.push(sp);store.set('pa_spots',spots.filter(x=>x.id[0]==='u'));
+ cur=sp.id;store.set('pa_cur',cur);renderSpots();$('addf').reset();$('addmsg').textContent=`Guardado. Marea tomada de ${PORTS[portFor(sp)].name}.`;wx=om=null;render();loadWx();
+});
+new ResizeObserver(()=>render()).observe($('tideSvg'));
+async function loadTides(){
+ try{const r=await fetch('data/mareas.json',{cache:'no-cache'});if(r.ok)window.SHN=await r.json()}catch(e){}
+ render();
+}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+renderSpots();renderDays();render();loadTides();loadWx();
+}
+</script>
+</body>
+</html>
