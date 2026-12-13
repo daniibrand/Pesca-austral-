@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="app-version" content="6">
 <meta name="theme-color" content="#cfe8fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -143,6 +144,11 @@ header{padding:0 0 6px}
 </section>
 <p class="mute" style="margin:18px 0 40px">Marea: Servicio de Hidrografía Naval (tablas oficiales). Clima: Open-Meteo. Sol y luna: cálculo astronómico en el teléfono (SunCalc). Coordenadas de los lugares precargados aproximadas.</p>
 </main>
+<style>
+#upd{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:50;display:none;align-items:center;gap:10px;max-width:520px;margin:0 auto;padding:10px 10px 10px 16px;border-radius:18px;background:#fff;border:2px solid #d9cdfb;box-shadow:0 6px 20px rgba(43,37,64,.18)}
+#upd.on{display:flex}#upd span{flex:1;font-weight:500}#upd button{background:#5b4bc4;border-color:#5b4bc4;color:#fff;font-weight:600}
+</style>
+<div id="upd" role="status"><span>Hay una versión nueva</span><button type="button" id="updBtn">Actualizar</button></div>
 
 <script src="vendor/suncalc.js"></script>
 
@@ -376,7 +382,22 @@ async function loadTides(){
  try{const r=await fetch('data/mareas.json',{cache:'no-cache'});if(r.ok)window.SHN=await r.json()}catch(e){}
  render();
 }
-if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{})}
+let swReg=null;
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').then(r=>swReg=r).catch(()=>{})}
+// aviso de versión nueva: se revisa al abrir y cada vez que la app vuelve a primer plano
+const MYV=document.querySelector('meta[name=app-version]').content;
+async function checkUpd(){
+ try{const r=await fetch('version.json?'+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();
+  if(String(j.v)!==MYV)$('upd').classList.add('on')}catch(e){}
+ if(swReg)swReg.update().catch(()=>{});
+}
+$('updBtn').addEventListener('click',async()=>{
+ $('updBtn').textContent='Actualizando…';
+ try{if(swReg)await swReg.update();const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}catch(e){}
+ location.reload();
+});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){checkUpd();loadTides()}});
+checkUpd();
 renderSpots();renderDays();render();loadTides();loadWx();
 }
 </script>
