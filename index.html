@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#081521">
+<meta name="theme-color" content="#cfe8fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
@@ -14,15 +14,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#081521;--panel:#10263a;--line:#1d3b55;--ink:#eef4f8;--mute:#9fb4c6;--sea:#2f8fc0;--acc:#ff7a1a;--ok:#5cc08a}
+:root{color-scheme:light;--bg:#f6f2fb;--panel:#ffffff;--line:#d9cfee;--ink:#2b2540;--mute:#5d5677;--sea:#2f6fa6;--acc:#e8705a;--ok:#2e7d55;--lav:#e7defd;--sky:#d7ecfd;--sun:#fff0c4;--lil:#ece6f8;--mint:#d3f1e3;--peach:#ffe2d3;--pink:#ffdcea;--deep:#5b4bc4}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 h1,h2,.big{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;margin:0}
 h2{font-size:22px;margin-bottom:10px}
 .wrap{max-width:760px;margin:0 auto;padding:0 16px}
-.card{background:var(--panel);border-radius:18px;padding:16px;margin:12px 0}
+.card{background:var(--panel);border-radius:20px;padding:16px;margin:12px 0;border:2px solid #fff;box-shadow:0 2px 0 rgba(43,37,64,.08)}
+h2{display:flex;align-items:center;gap:8px}.ic{display:inline-flex;flex:none}.ic svg{display:block;image-rendering:pixelated}
 .mute{color:var(--mute);font-size:14px}
-button,select,input{font:inherit;font-size:16px;color:var(--ink);background:#0c1f30;border:1px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
+button,select,input{font:inherit;font-size:16px;color:var(--ink);background:#fff;border:2px solid var(--line);border-radius:12px;min-height:44px;padding:0 12px}
 button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -30,19 +31,20 @@ button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visi
 <body>
 
 <style>
-header{background:linear-gradient(180deg,#0f3550,#081521);padding:18px 0 6px}
+header{background:linear-gradient(180deg,#cfe8fb 0%,#e7defd 70%,#f6f2fb 100%);padding:14px 0 6px}
+.brand{display:flex;align-items:flex-end;gap:12px;flex:1 1 100%}.brand .ic svg{width:84px;height:84px}
 .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.top h1{font-size:36px;flex:1 1 100%}
+.top h1{font-size:38px;color:var(--deep)}.top h1 small{display:block;font:500 15px Barlow,sans-serif;color:var(--mute)}
 #spot{flex:1 1 220px}
 .days{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:12px 0 4px}
-.days button{flex:none;scroll-snap-align:start;width:64px;min-height:64px;display:grid;place-items:center;line-height:1.1;border-radius:14px;background:var(--panel)}
+.days button{flex:none;scroll-snap-align:start;width:64px;min-height:64px;display:grid;place-items:center;line-height:1.1;border-radius:16px;background:#fff}
 .days button b{font-size:22px;font-family:"Barlow Condensed"}
-.days button[aria-pressed=true]{background:var(--sea);border-color:var(--sea)}
+.days button[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
 </style>
 <header>
  <div class="wrap">
   <div class="top">
-   <h1>Pesca Austral</h1>
+   <div class="brand"><span class="ic" data-s="fisher" data-z="5"></span><h1>Pesca Austral<small>Mar de Río Gallegos y Punta Loyola</small></h1></div>
    <select id="spot" aria-label="Lugar de pesca"></select>
   </div>
   <div class="days" id="days"></div>
@@ -56,14 +58,17 @@ header{background:linear-gradient(180deg,#0f3550,#081521);padding:18px 0 6px}
 .ring .big{position:absolute;inset:0;display:grid;place-items:center;font-size:54px}
 #lvl{margin-top:6px;font-size:18px}
 #why{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:10px}
-#why span{background:#0c1f30;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px;color:var(--mute)}
+#why span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:3px 10px;font-size:13px;color:var(--ink)}
+#c-score{background:var(--lav)}#c-tide{background:var(--sky)}#c-sun{background:var(--sun)}#c-moon{background:var(--lil)}#c-wx{background:var(--mint)}#cmp{background:var(--peach)}#c-add{background:var(--pink)}
+.hero .per .ic{margin:0 auto 4px}
 @media(max-width:480px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ring{grid-column:1/-1;grid-row:1;margin:auto}}
 </style>
 <main class="wrap">
-<section class="card">
+<section class="card" id="c-score">
+ <h2><span class="ic" data-s="fish"></span>Actividad de pesca</h2>
  <div class="hero">
   <div class="per">Períodos mayores<div id="maj"></div></div>
-  <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#1d3b55" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#2f8fc0" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 50 50)"/></svg><div class="big" id="score">–</div></div>
+  <div class="ring"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="#ffffff" stroke-width="9"/><circle id="arc" cx="50" cy="50" r="42" fill="none" stroke="#5b4bc4" stroke-width="9" stroke-linecap="round" pathLength="100" stroke-dasharray="0 100" transform="rotate(-90 50 50)"/></svg><div class="big" id="score">–</div></div>
   <div class="per">Períodos menores<div id="min"></div></div>
  </div>
  <div style="text-align:center" id="lvl"></div>
@@ -74,13 +79,13 @@ header{background:linear-gradient(180deg,#0f3550,#081521);padding:18px 0 6px}
 <style>
 #tideSvg{width:100%;height:170px;display:block}
 .ext{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
-.ext div{background:#0c1f30;border-radius:12px;padding:8px 10px}
+.ext div{background:rgba(255,255,255,.75);border-radius:12px;padding:8px 10px}
 .ext b{font-size:20px;font-family:"Barlow Condensed"}.ext .h{color:var(--sea);font-weight:600}
-.src{display:inline-block;background:#173a26;color:var(--ok);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
-.src.warn{background:#3a2a17;color:var(--acc)}
+.src{display:inline-block;background:#fff;color:var(--ok);border-radius:99px;padding:2px 10px;font-size:13px;font-weight:600}
+.src.warn{background:#fff;color:#a8402c}
 </style>
-<section class="card">
- <h2>Marea <span id="tsrc" class="src"></span></h2>
+<section class="card" id="c-tide">
+ <h2><span class="ic" data-s="wave"></span>Marea <span id="tsrc" class="src"></span></h2>
  <svg id="tideSvg" role="img" aria-label="Curva de marea del día"></svg>
  <div class="ext" id="ext"></div>
  <p class="mute" id="tnote"></p>
@@ -93,12 +98,12 @@ header{background:linear-gradient(180deg,#0f3550,#081521);padding:18px 0 6px}
 @media(max-width:520px){.grid2{grid-template-columns:minmax(0,1fr)}}
 </style>
 <div class="grid2">
- <section class="card"><h2>Sol</h2><dl class="kv" id="sun"></dl></section>
- <section class="card"><h2>Luna</h2><dl class="kv" id="moon"></dl></section>
+ <section class="card" id="c-sun"><h2><span class="ic" data-s="sun"></span>Sol</h2><dl class="kv" id="sun"></dl></section>
+ <section class="card" id="c-moon"><h2><span class="ic" id="moonIc"></span>Luna</h2><dl class="kv" id="moon"></dl></section>
 </div>
 
-<section class="card">
- <h2>Tiempo</h2>
+<section class="card" id="c-wx">
+ <h2><span class="ic" data-s="cloud"></span>Tiempo</h2>
  <dl class="kv" id="wx"><dt>Estado</dt><dd>Cargando…</dd></dl>
  <p class="mute" id="wxnote"></p>
 </section>
@@ -108,7 +113,7 @@ header{background:linear-gradient(180deg,#0f3550,#081521);padding:18px 0 6px}
 #cmp td,#cmp th{border-bottom:1px solid var(--line);padding:6px 4px;text-align:start}
 </style>
 <section class="card" id="cmp">
- <h2>Control: SHN vs. modelo Open-Meteo</h2>
+ <h2><span class="ic" data-s="bars"></span>Control: SHN vs. modelo</h2>
  <p class="mute">La marea que ves arriba sale siempre del SHN. Esta tabla mide cuánto se aleja el modelo global (grilla de ~8 km) de la tabla oficial, para decidir si sirve de respaldo.</p>
  <div id="cmpBody" class="mute">Sin datos del modelo todavía.</div>
 </section>
@@ -117,10 +122,10 @@ header{background:linear-gradient(180deg,#0f3550,#081521);padding:18px 0 6px}
 .add{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
 .add input:first-child{grid-column:1/-1}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.row button{flex:1}
-.primary{background:var(--acc);border-color:var(--acc);color:#1a0d02;font-weight:600}
+.primary{background:var(--deep);border-color:var(--deep);color:#fff;font-weight:600}
 </style>
-<section class="card">
- <h2>Agregar mi lugar</h2>
+<section class="card" id="c-add">
+ <h2><span class="ic" data-s="pin"></span>Agregar mi lugar</h2>
  <form id="addf" class="add">
   <input id="nm" placeholder="Nombre (ej. Muelle viejo)" required>
   <input id="la" inputmode="decimal" placeholder="Latitud (-51.61)" required>
@@ -189,15 +194,15 @@ function tideAt(ex,t){
 function drawTide(ex,t0,maj){
  const svg=$('tideSvg'),W=svg.clientWidth||600,Hh=170,p=24;
  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
- if(ex.length<2){svg.innerHTML=`<text x="${W/2}" y="85" fill="#9fb4c6" text-anchor="middle" font-size="15">Sin tabla SHN cargada para este día</text>`;return}
+ if(ex.length<2){svg.innerHTML=`<text x="${W/2}" y="85" fill="#5d5677" text-anchor="middle" font-size="15">Sin tabla SHN cargada para este día</text>`;return}
  const hs=ex.map(e=>e.h),lo=Math.min(...hs),hi=Math.max(...hs);
  const X=t=>p+(t-t0)/(24*H)*(W-2*p),Y=h=>Hh-p-(h-lo)/((hi-lo)||1)*(Hh-2*p);
  let d='';for(let t=t0;t<=t0+24*H;t+=10*M){const h=tideAt(ex,t);if(h!=null)d+=(d?'L':'M')+X(t).toFixed(1)+','+Y(h).toFixed(1)}
- const bands=maj.map(m=>`<rect x="${X(Math.max(m.a,t0))}" y="0" width="${Math.max(0,X(Math.min(m.b,t0+24*H))-X(Math.max(m.a,t0)))}" height="${Hh-p}" fill="#ff7a1a" opacity=".14"/>`).join('');
- const ticks=[0,6,12,18,24].map(h=>`<text x="${X(t0+h*H)}" y="${Hh-6}" fill="#9fb4c6" font-size="12" text-anchor="middle">${String(h%24).padStart(2,'0')}h</text>`).join('');
- const now=Date.now(),nl=now>t0&&now<t0+24*H?`<line x1="${X(now)}" x2="${X(now)}" y1="4" y2="${Hh-p}" stroke="#eef4f8" stroke-dasharray="3 3"/>`:'';
- const dots=ex.filter(e=>e.t>=t0&&e.t<=t0+24*H).map(e=>`<circle cx="${X(e.t)}" cy="${Y(e.h)}" r="4" fill="#2f8fc0"/>`).join('');
- svg.innerHTML=bands+`<path d="${d}" fill="none" stroke="#2f8fc0" stroke-width="3"/>`+dots+nl+ticks;
+ const bands=maj.map(m=>`<rect x="${X(Math.max(m.a,t0))}" y="0" width="${Math.max(0,X(Math.min(m.b,t0+24*H))-X(Math.max(m.a,t0)))}" height="${Hh-p}" fill="#f59ab5" opacity=".45"/>`).join('');
+ const ticks=[0,6,12,18,24].map(h=>`<text x="${X(t0+h*H)}" y="${Hh-6}" fill="#5d5677" font-size="12" text-anchor="middle">${String(h%24).padStart(2,'0')}h</text>`).join('');
+ const now=Date.now(),nl=now>t0&&now<t0+24*H?`<line x1="${X(now)}" x2="${X(now)}" y1="4" y2="${Hh-p}" stroke="#2b2540" stroke-dasharray="3 3"/>`:'';
+ const dots=ex.filter(e=>e.t>=t0&&e.t<=t0+24*H).map(e=>`<circle cx="${X(e.t)}" cy="${Y(e.h)}" r="4" fill="#2f6fa6"/>`).join('');
+ svg.innerHTML=bands+`<path d="${d}" fill="none" stroke="#2f6fa6" stroke-width="3"/>`+dots+nl+ticks;
 }
 
 // --- índice ---
@@ -220,6 +225,28 @@ function score(s,t0,sol,ex){
 }
 const level=v=>v>=75?'Actividad alta':v>=50?'Actividad media':v>=30?'Actividad baja':'Actividad muy baja';
 
+
+// --- pixel art ---
+const PAL={k:'#2b2540',y:'#ffd75e',o:'#f0a03c',s:'#f2c6a0',r:'#e8705a',b:'#4a5d8f',w:'#8a5a3c',l:'#2b2540',h:'#fff',p:'#f59ab5',c:'#a9d6f5',d:'#2f6fa6',u:'#6fb3e6',g:'#9db3cf',e:'#e8705a',v:'#5b4bc4',m:'#7fc8a9'};
+const SPR={
+fisher:["..............ww","....yyyy.....w.l","...yyyyyy...w..l","....ssss...w...l","....sksk..w....l","....ssss.w.....l","...rrrrrrs.....l","..rrrrrrrr.....l","..rrrrrrrr.....l","..rr.rr.rr.....l","....bbbb.......l","....bb.bb......l","....bb.bb......k","...kkk.kkk..cccc","wwwwwwwwwwcccccc","w..w..w..wcccccc"],
+sun:["....y..y....",".y........y.","....oooo....","...oyyyyo...","y.oyyyyyyo.y","..oyyyyyyo..","..oyyyyyyo..","y.oyyyyyyo.y","...oyyyyo...","....oooo....",".y........y.","....y..y...."],
+wave:["............","..uu........",".u..u...uu..","u....u.u..u.","......u....u","............","..dd........",".d..d...dd..","d....d.d..d.","......d....d","............","cccccccccccc"],
+cloud:["............","........yy..",".......yyyy.","....hh.yyyy.","...hhhhhyy..",".hhhhhhhhh..","hhhhhhhhhhh.","hhhhhhhhhhhh",".gggggggggg.","..u..u..u...",".u..u..u....","............"],
+fish:["............","...kkkk...k.","..kppppk.kk.",".kphkpppkpk.",".kppppppppk.","..kppppk.kk.","...kkkk...k.","............"],
+pin:["....kkkk....","...keeeek...","..keehheek..","..kehhhhek..","..keehheek..","...keeeek...","....keek....",".....kk.....",".....kk.....","..mmmmmmmm..","............","............"],
+bars:["............","........dd..","........dd..","...ee...dd..","...ee...dd..","...ee...dd..","...ee...dd..","kkkkkkkkkkkk"],
+big:["..vv..vv..",".vvvvvvvv.",".vvvvvvvv.","..vvvvvv..","...vvvv...","....vv...."],
+small:["..........","...v..v...","..vvvvvv..","...vvvv...","....vv....",".........."]
+};
+const sprite=(rows,z)=>{const W=rows[0].length,H=rows.length;let r='';rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(PAL[c])r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[c]}"/>`}));
+ return `<svg width="${W*z}" height="${H*z}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`};
+for(const el of document.querySelectorAll('.ic[data-s]'))el.innerHTML=sprite(SPR[el.dataset.s],+(el.dataset.z||3));
+function moonSprite(p,lat,z){const N=12,c=5.5,R=5.6;let r='';
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dy=y-c,dx=(x-c)*(lat<0?-1:1);if(dx*dx+dy*dy>R*R)continue;const w=Math.sqrt(Math.max(0,R*R-dy*dy));
+  const lit=p<.5?dx>w*Math.cos(2*Math.PI*p):dx<w*Math.cos(2*Math.PI*(p-.5));
+  r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${lit?'#fff2b8':'#6a6488'}"/>`}
+ return `<svg width="${N*z}" height="${N*z}" viewBox="0 0 ${N} ${N}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`}
 const card=(dt,dd)=>`<dt>${dt}</dt><dd>${dd}</dd>`;
 const phaseName=p=>p<.03||p>.97?'Luna nueva':p<.22?'Creciente cóncava':p<.28?'Cuarto creciente':p<.47?'Creciente gibosa':p<.53?'Luna llena':p<.72?'Menguante gibosa':p<.78?'Cuarto menguante':'Menguante cóncava';
 
@@ -238,11 +265,12 @@ function render(){
   return `<div><span class="mute">${hi?'Pleamar':'Bajamar'}</span><br><b>${hm(e.t)}</b> <span class="h">${e.h.toFixed(2)} m</span></div>`}).join('');
  const has=day.length>0;
  $('tsrc').textContent=has?'Fuente SHN':'Sin tabla SHN';$('tsrc').className='src'+(has?'':' warn');
- $('tnote').textContent=has?`Puerto SHN: ${PORTS[port].name}. Alturas sobre el plano de reducción de la carta. Franjas naranjas: períodos mayores.${SHN.actualizado?' Tablas actualizadas el '+SHN.actualizado+'.':''}`:`No hay datos SHN cargados para esta fecha en ${PORTS[port].name}.`;
+ $('tnote').textContent=has?`Puerto SHN: ${PORTS[port].name}. Alturas sobre el plano de reducción de la carta. Franjas rosas: períodos mayores.${SHN.actualizado?' Tablas actualizadas el '+SHN.actualizado+'.':''}`:`No hay datos SHN cargados para esta fecha en ${PORTS[port].name}.`;
  const st=SunCalc.getTimes(new Date(t0+12*H),s.lat,s.lon);
  const dl=(+st.sunset-+st.sunrise)/M;
  $('sun').innerHTML=card('Amanecer',hm(st.sunrise))+card('Atardecer',hm(st.sunset))+card('Luz de día',`${Math.floor(dl/60)} h ${Math.round(dl%60)} min`)+card('Hora dorada',hm(st.goldenHour));
  const il=SunCalc.getMoonIllumination(new Date(t0+12*H));
+ $('moonIc').innerHTML=moonSprite(il.phase,s.lat,3);
  $('moon').innerHTML=card('Fase',phaseName(il.phase))+card('Iluminación',Math.round(il.fraction*100)+'%')+card('Salida',sol.mt.rise?hm(sol.mt.rise):'—')+card('Puesta',sol.mt.set?hm(sol.mt.set):'—');
  renderWx(t0);renderCmp(port,t0);
 }
