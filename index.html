@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="9">
+<meta name="app-version" content="10">
 <meta name="theme-color" content="#cfe8fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -319,7 +319,20 @@ $('scene').innerHTML=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"
 <path d="M30 49v2.2" stroke-width="1.6"/>
 </g>`;
 const card=(dt,dd)=>`<dt>${dt}</dt><dd>${dd}</dd>`;
-const phaseName=p=>p<.03||p>.97?'Luna nueva':p<.22?'Creciente cóncava':p<.28?'Cuarto creciente':p<.47?'Creciente gibosa':p<.53?'Luna llena':p<.72?'Menguante gibosa':p<.78?'Cuarto menguante':'Menguante cóncava';
+const phaseName=p=>p<.03||p>.97?'Luna nueva':p<.22?'Luna creciente':p<.28?'Cuarto creciente':p<.47?'Creciente (casi llena)':p<.53?'Luna llena':p<.72?'Menguante (recién pasada la llena)':p<.78?'Cuarto menguante':'Luna menguante';
+const phaseHint=p=>p<.03||p>.97?'No se ve: la luna está entre el sol y la tierra.':p<.47?'La parte iluminada crece día a día.':p<.53?'Se ve completa.':'La parte iluminada se achica día a día.';
+const dlab=t=>new Date(t).toLocaleDateString('es-AR',{timeZone:TZ,weekday:'short',day:'numeric'});
+const dmy=t=>new Date(t).toLocaleDateString('es-AR',{timeZone:TZ,weekday:'long',day:'numeric',month:'long'});
+function moonInfo(s,t0){
+ // salida dentro del día y su puesta siguiente (puede ser al día siguiente)
+ const evs=[];for(let k=-1;k<=2;k++){const m=SunCalc.getMoonTimes(new Date(t0+k*24*H+12*H),s.lat,s.lon);if(m.rise)evs.push({t:+m.rise,k:'r'});if(m.set)evs.push({t:+m.set,k:'s'})}
+ evs.sort((a,b)=>a.t-b.t);const uniq=evs.filter((e,i)=>!i||Math.abs(e.t-evs[i-1].t)>30*M||e.k!==evs[i-1].k);
+ const rise=uniq.find(e=>e.k==='r'&&e.t>=t0&&e.t<t0+24*H),set=rise?uniq.find(e=>e.k==='s'&&e.t>rise.t):null;
+ // edad y próximas fases
+ const ph=t=>SunCalc.getMoonIllumination(new Date(t)).phase;let p0=ph(t0+12*H),age=Math.round(p0*29.53);
+ const next=target=>{let prev=ph(t0);for(let t=t0+3*H;t<t0+32*24*H;t+=3*H){const c=ph(t);const hit=target===0?c<prev:(prev<.5&&c>=.5);if(hit)return t;prev=c}return null};
+ return{rise,set,age,full:next(.5),nw:next(0)};
+}
 
 function render(){
  const s=spots.find(x=>x.id===cur)||spots[0],t0=dayStart(dayIx),port=portFor(s);
@@ -342,7 +355,14 @@ function render(){
  $('sun').innerHTML=card('Amanecer',hm(st.sunrise))+card('Atardecer',hm(st.sunset))+card('Luz de día',`${Math.floor(dl/60)} h ${Math.round(dl%60)} min`)+card('Hora dorada',hm(st.goldenHour));
  const il=SunCalc.getMoonIllumination(new Date(t0+12*H));
  $('moonIc').innerHTML=moonSprite(il.phase,s.lat);
- $('moon').innerHTML=card('Fase',phaseName(il.phase))+card('Iluminación',Math.round(il.fraction*100)+'%')+card('Salida',sol.mt.rise?hm(sol.mt.rise):'—')+card('Puesta',sol.mt.set?hm(sol.mt.set):'—');
+ const mi=moonInfo(s,t0),sameDay=t=>ymd(t)===ymd(t0+12*H);
+ $('moon').innerHTML=card('Fase',`${phaseName(il.phase)}<br><span class="mute" style="font-weight:400">${phaseHint(il.phase)}</span>`)
+  +card('Iluminada',Math.round(il.fraction*100)+'% de la cara visible')
+  +card('Edad',mi.age+(mi.age===1?' día':' días')+' desde la luna nueva')
+  +card('Sale',mi.rise?hm(mi.rise.t):'no sale este día')
+  +card('Se pone',mi.set?hm(mi.set.t)+(sameDay(mi.set.t)?'':` <span class="mute" style="font-weight:400">(${dlab(mi.set.t)}${+hm(mi.set.t).slice(0,2)<6?', de madrugada':''})</span>`):'—')
+  +card('Próxima llena',mi.full?dmy(mi.full):'—')
+  +card('Próxima nueva',mi.nw?dmy(mi.nw):'—');
  renderWx(t0);renderCmp(port,t0);
 }
 
