@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="6">
+<meta name="app-version" content="7">
 <meta name="theme-color" content="#cfe8fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -85,7 +85,9 @@ header{padding:0 0 6px}
 </section>
 
 <style>
-#tideSvg{width:100%;height:170px;display:block}
+#tideSvg{width:100%;height:210px;display:block}
+#trange{margin:8px 0 0;font-size:16px}
+.expl{margin-top:12px;background:rgba(255,255,255,.7);border-radius:14px;padding:10px 12px;font-size:14px;line-height:1.45}.expl p{margin:0 0 6px}.expl p:last-child{margin:0}
 .ext{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px}
 .ext div{background:rgba(255,255,255,.75);border-radius:12px;padding:8px 10px}
 .ext b{font-size:20px;font-family:"Barlow Condensed",sans-serif}.ext .h{color:var(--sea);font-weight:600}
@@ -95,7 +97,12 @@ header{padding:0 0 6px}
 <section class="card" id="c-tide">
  <h2><span class="ic" data-i="wave"></span>Marea <span id="tsrc" class="src"></span></h2>
  <svg id="tideSvg" role="img" aria-label="Curva de marea del día"></svg>
+ <p id="trange"></p>
  <div class="ext" id="ext"></div>
+ <div class="expl">
+  <p><b>Pleamar</b> (marea alta): el momento en que el agua llega a su punto más alto.<br><b>Bajamar</b> (marea baja): el momento en que el agua llega a su punto más bajo.<br>Entre una y otra pasan unas 6 horas.</p>
+  <p>Todas las alturas están en <b>metros (m)</b>. Se miden desde un nivel fijo de referencia de las cartas náuticas: <b>no son la profundidad del agua</b> en el lugar.</p>
+ </div>
  <p class="mute" id="tnote"></p>
 </section>
 
@@ -204,18 +211,31 @@ function tideAt(ex,t){
  for(let i=0;i<ex.length-1;i++){const a=ex[i],b=ex[i+1];if(t>=a.t&&t<=b.t){const f=(t-a.t)/(b.t-a.t);return a.h+(b.h-a.h)*(1-Math.cos(Math.PI*f))/2}}
  return null;
 }
+const fm=(v,d=1)=>v.toLocaleString('es-AR',{minimumFractionDigits:d,maximumFractionDigits:d});
 function drawTide(ex,t0,maj){
- const svg=$('tideSvg'),W=svg.clientWidth||600,Hh=170,p=24;
+ const svg=$('tideSvg'),W=svg.clientWidth||600,Hh=210,pl=40,pr=86,pt=12,pb=24;
  svg.setAttribute('viewBox',`0 0 ${W} ${Hh}`);
- if(ex.length<2){svg.innerHTML=`<text x="${W/2}" y="85" fill="#5d5677" text-anchor="middle" font-size="15">Sin tabla SHN cargada para este día</text>`;return}
- const hs=ex.map(e=>e.h),lo=Math.min(...hs),hi=Math.max(...hs);
- const X=t=>p+(t-t0)/(24*H)*(W-2*p),Y=h=>Hh-p-(h-lo)/((hi-lo)||1)*(Hh-2*p);
- let d='';for(let t=t0;t<=t0+24*H;t+=10*M){const h=tideAt(ex,t);if(h!=null)d+=(d?'L':'M')+X(t).toFixed(1)+','+Y(h).toFixed(1)}
- const bands=maj.map(m=>`<rect x="${X(Math.max(m.a,t0))}" y="0" width="${Math.max(0,X(Math.min(m.b,t0+24*H))-X(Math.max(m.a,t0)))}" height="${Hh-p}" fill="#f59ab5" opacity=".45"/>`).join('');
- const ticks=[0,6,12,18,24].map(h=>`<text x="${X(t0+h*H)}" y="${Hh-6}" fill="#5d5677" font-size="12" text-anchor="middle">${String(h%24).padStart(2,'0')}h</text>`).join('');
- const now=Date.now(),nl=now>t0&&now<t0+24*H?`<line x1="${X(now)}" x2="${X(now)}" y1="4" y2="${Hh-p}" stroke="#2b2540" stroke-dasharray="3 3"/>`:'';
- const dots=ex.filter(e=>e.t>=t0&&e.t<=t0+24*H).map(e=>`<circle cx="${X(e.t)}" cy="${Y(e.h)}" r="4" fill="#2f6fa6"/>`).join('');
- svg.innerHTML=bands+`<g filter="url(#wcs)"><path d="${d}L${X(t0+24*H)},${Hh-p}L${X(t0)},${Hh-p}z" fill="#8cc4ec" opacity=".55"/></g><path d="${d}" fill="none" stroke="#2f6fa6" stroke-width="3" filter="url(#wcl)"/>`+dots+nl+ticks;
+ if(ex.length<2){svg.innerHTML=`<text x="${W/2}" y="100" fill="#5d5677" text-anchor="middle" font-size="15">Sin tabla SHN cargada para este día</text>`;$('trange').textContent='';return}
+ const top=Math.max(13,Math.ceil(Math.max(...ex.map(e=>e.h)))),bot=0;
+ const X=t=>pl+(t-t0)/(24*H)*(W-pl-pr),Y=v=>Hh-pb-(v-bot)/(top-bot)*(Hh-pt-pb);
+ let d='',vals=[];for(let t=t0;t<=t0+24*H;t+=10*M){const v=tideAt(ex,t);if(v!=null){vals.push(v);d+=(d?'L':'M')+X(t).toFixed(1)+','+Y(v).toFixed(1)}}
+ const bands=maj.map(m=>`<rect x="${X(Math.max(m.a,t0))}" y="${pt}" width="${Math.max(0,X(Math.min(m.b,t0+24*H))-X(Math.max(m.a,t0)))}" height="${Hh-pt-pb}" fill="#f59ab5" opacity=".4"/>`).join('');
+ let grid='';for(let v=0;v<=top;v+=2)grid+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b2540" stroke-opacity=".12"/><text x="${pl-6}" y="${Y(v)+4}" fill="#5d5677" font-size="11" text-anchor="end">${v} m</text>`;
+ const ticks=[0,6,12,18,24].map(h=>`<text x="${X(t0+h*H)}" y="${Hh-6}" fill="#5d5677" font-size="11" text-anchor="middle">${String(h%24).padStart(2,'0')}h</text>`).join('');
+ const now=Date.now(),nl=now>t0&&now<t0+24*H?`<line x1="${X(now)}" x2="${X(now)}" y1="${pt}" y2="${Hh-pb}" stroke="#2b2540" stroke-dasharray="3 3"/>`:'';
+ const day=ex.filter(e=>e.t>=t0&&e.t<=t0+24*H);
+ const dots=day.map(e=>`<circle cx="${X(e.t)}" cy="${Y(e.h)}" r="4" fill="#2f6fa6"/>`).join('');
+ let rng='';
+ if(vals.length){const mx=Math.max(...(day.length?day.map(e=>e.h):vals)),mn=Math.min(...(day.length?day.map(e=>e.h):vals)),dif=mx-mn,bx=W-pr+12;
+  rng=`<g stroke="#4a3d9e" stroke-width="1.2"><line x1="${pl}" x2="${bx}" y1="${Y(mx)}" y2="${Y(mx)}" stroke-dasharray="4 3"/><line x1="${pl}" x2="${bx}" y1="${Y(mn)}" y2="${Y(mn)}" stroke-dasharray="4 3"/>
+  <line x1="${bx}" x2="${bx}" y1="${Y(mx)+3}" y2="${Y(mn)-3}" stroke-width="2"/><path d="M${bx-4} ${Y(mx)+7}l4-5 4 5M${bx-4} ${Y(mn)-7}l4 5 4-5" fill="none" stroke-width="2"/></g>
+  <text x="${bx+6}" y="${Y(mx)+4}" font-size="11" fill="#2b2540">Máx ${fm(mx)} m</text>
+  <text x="${bx+6}" y="${Y(mn)+4}" font-size="11" fill="#2b2540">Mín ${fm(mn)} m</text>
+  <text x="${bx+6}" y="${(Y(mx)+Y(mn))/2-2}" font-size="15" font-weight="700" fill="#4a3d9e">${fm(dif)} m</text>
+  <text x="${bx+6}" y="${(Y(mx)+Y(mn))/2+12}" font-size="10" fill="#5d5677">sube y baja</text>`;
+  $('trange').innerHTML=`${t0===dayStart(0)?'Hoy':'Ese día'} el agua sube y baja <b>${fm(dif)} metros</b>: de ${fm(mn)} m en la bajamar a ${fm(mx)} m en la pleamar.`;
+ }
+ svg.innerHTML=grid+bands+`<g filter="url(#wcs)"><path d="${d}L${X(t0+24*H)},${Y(0)}L${X(t0)},${Y(0)}z" fill="#8cc4ec" opacity=".55"/></g><path d="${d}" fill="none" stroke="#2f6fa6" stroke-width="3" filter="url(#wcl)"/>`+rng+dots+nl+ticks;
 }
 
 // --- índice ---
@@ -311,7 +331,7 @@ function render(){
  drawTide(ex,t0,sol.maj);
  const day=ex.filter(e=>e.t>=t0&&e.t<t0+24*H);
  $('ext').innerHTML=day.map((e,i)=>{const prev=ex[ex.indexOf(e)-1],hi=prev?e.h>prev.h:e.h>(ex[ex.indexOf(e)+1]||e).h;
-  return `<div><span class="mute">${hi?'Pleamar':'Bajamar'}</span><br><b>${hm(e.t)}</b> <span class="h">${e.h.toFixed(2)} m</span></div>`}).join('');
+  return `<div><span class="mute">${hi?'Pleamar':'Bajamar'}</span><br><b>${hm(e.t)}</b> <span class="h">${fm(e.h,2)} m</span></div>`}).join('');
  const has=day.length>0;
  $('tsrc').textContent=has?'Fuente SHN':'Sin tabla SHN';$('tsrc').className='src'+(has?'':' warn');
  $('tnote').textContent=has?`Puerto SHN: ${PORTS[port].name}. Alturas sobre el plano de reducción de la carta. Franjas rosas: períodos mayores.${SHN.actualizado?' Tablas actualizadas el '+SHN.actualizado+'.':''}`:`No hay datos SHN cargados para esta fecha en ${PORTS[port].name}.`;
