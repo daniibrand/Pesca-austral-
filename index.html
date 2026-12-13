@@ -32,7 +32,7 @@ button{cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visi
 
 <style>
 header{background:linear-gradient(180deg,#cfe8fb 0%,#e7defd 70%,#f6f2fb 100%);padding:14px 0 6px}
-.brand{display:flex;align-items:flex-end;gap:12px;flex:1 1 100%}.brand .ic svg{width:84px;height:84px}
+.brand{display:flex;align-items:flex-end;gap:12px;flex:1 1 100%}.brand .ic svg{width:72px;height:96px}
 .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .top h1{font-size:38px;color:var(--deep)}.top h1 small{display:block;font:500 15px Barlow,sans-serif;color:var(--mute)}
 #spot{flex:1 1 220px}
@@ -44,7 +44,7 @@ header{background:linear-gradient(180deg,#cfe8fb 0%,#e7defd 70%,#f6f2fb 100%);pa
 <header>
  <div class="wrap">
   <div class="top">
-   <div class="brand"><span class="ic" data-s="fisher" data-z="5"></span><h1>Pesca Austral<small>Mar de Río Gallegos y Punta Loyola</small></h1></div>
+   <div class="brand"><span class="ic" data-s="fisher" data-z="4"></span><h1>Pesca Austral<small>Mar de Río Gallegos y Punta Loyola</small></h1></div>
    <select id="spot" aria-label="Lugar de pesca"></select>
   </div>
   <div class="days" id="days"></div>
@@ -229,7 +229,7 @@ const level=v=>v>=75?'Actividad alta':v>=50?'Actividad media':v>=30?'Actividad b
 // --- pixel art ---
 const PAL={k:'#2b2540',y:'#ffd75e',o:'#f0a03c',s:'#f2c6a0',r:'#e8705a',b:'#4a5d8f',w:'#8a5a3c',l:'#2b2540',h:'#fff',p:'#f59ab5',c:'#a9d6f5',d:'#2f6fa6',u:'#6fb3e6',g:'#9db3cf',e:'#e8705a',v:'#5b4bc4',m:'#7fc8a9'};
 const SPR={
-fisher:["..............ww","....yyyy.....w.l","...yyyyyy...w..l","....ssss...w...l","....sksk..w....l","....ssss.w.....l","...rrrrrrs.....l","..rrrrrrrr.....l","..rrrrrrrr.....l","..rr.rr.rr.....l","....bbbb.......l","....bb.bb......l","....bb.bb......k","...kkk.kkk..cccc","wwwwwwwwwwcccccc","w..w..w..wcccccc"],
+fisher:["....................r...", "....l...............r...", "....l.....H.HH.H....r...", "....l....HHHHHHH....r...", "....l...HHHHHHHHH...r...", "....l...HHsssssHH...r...", "....l...Hggggggg....r...", "....l...Hsggsggs....r...", "....l....sssssss....r...", "...ss....sssSsss....r...", "...ss.....sssss.....r...", "..o.bb...bbtttbb....r...", "..f..bb.bbbtztbbb...r...", ".fff..bbbbbbzbbbbbbsr...", ".fFf....bbbbzbbbbBBBr...", ".fff....bbbbzbbbb...r...", "FfffF...bbbbzbbbb...r...", ".fff....bBbbzbbBb...r...", ".fff....bbbbzbbbb...r...", "..ff....BBBBBBBBB...r...", "..f......jjjjjjj....r...", "..f......jjjjjjj..RRr...", "..F......jjj.jjj..RyR...", ".FFF.....jjj.jjj...Rr...", ".........jjj.jjj....r...", ".........jjJ.Jjj....k...", ".........jjj.jjj....k...", ".........jjj.jjj....k...", "........wwww.wwww...k...", "........WWWW.WWWW...k...", "pPpqpPpqpPpPqpPpqpPpkpPq", "PpqPpPqpPpqPpPpqPpPpPqpP"],
 sun:["....y..y....",".y........y.","....oooo....","...oyyyyo...","y.oyyyyyyo.y","..oyyyyyyo..","..oyyyyyyo..","y.oyyyyyyo.y","...oyyyyo...","....oooo....",".y........y.","....y..y...."],
 wave:["............","..uu........",".u..u...uu..","u....u.u..u.","......u....u","............","..dd........",".d..d...dd..","d....d.d..d.","......d....d","............","cccccccccccc"],
 cloud:["............","........yy..",".......yyyy.","....hh.yyyy.","...hhhhhyy..",".hhhhhhhhh..","hhhhhhhhhhh.","hhhhhhhhhhhh",".gggggggggg.","..u..u..u...",".u..u..u....","............"],
@@ -239,9 +239,10 @@ bars:["............","........dd..","........dd..","...ee...dd..","...ee...dd.."
 big:["..vv..vv..",".vvvvvvvv.",".vvvvvvvv.","..vvvvvv..","...vvvv...","....vv...."],
 small:["..........","...v..v...","..vvvvvv..","...vvvv...","....vv....",".........."]
 };
-const sprite=(rows,z)=>{const W=rows[0].length,H=rows.length;let r='';rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(PAL[c])r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${PAL[c]}"/>`}));
+const PALME={"k": "#2b2540", "H": "#2a2230", "s": "#e9b88f", "S": "#b9765a", "g": "#141218", "b": "#4f6f9f", "B": "#3a5580", "z": "#d7dcea", "t": "#e5e2ea", "j": "#4a4a55", "J": "#33333c", "w": "#5c5c66", "W": "#ffffff", "f": "#f3f1f4", "F": "#3b3b44", "o": "#f08a5d", "r": "#2f62c9", "R": "#d9333f", "y": "#e9f542", "l": "#8a8a99", "p": "#c9bba7", "P": "#9c917f", "q": "#e6ddcf"};
+const sprite=(rows,z,pal=PAL)=>{const W=rows[0].length,H=rows.length;let r='';rows.forEach((row,y)=>[...row].forEach((c,x)=>{if(pal[c])r+=`<rect x="${x}" y="${y}" width="1.02" height="1.02" fill="${pal[c]}"/>`}));
  return `<svg width="${W*z}" height="${H*z}" viewBox="0 0 ${W} ${H}" shape-rendering="crispEdges" aria-hidden="true">${r}</svg>`};
-for(const el of document.querySelectorAll('.ic[data-s]'))el.innerHTML=sprite(SPR[el.dataset.s],+(el.dataset.z||3));
+for(const el of document.querySelectorAll('.ic[data-s]'))el.innerHTML=sprite(SPR[el.dataset.s],+(el.dataset.z||3),el.dataset.s==='fisher'?PALME:PAL);
 function moonSprite(p,lat,z){const N=12,c=5.5,R=5.6;let r='';
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dy=y-c,dx=(x-c)*(lat<0?-1:1);if(dx*dx+dy*dy>R*R)continue;const w=Math.sqrt(Math.max(0,R*R-dy*dy));
   const lit=p<.5?dx>w*Math.cos(2*Math.PI*p):dx<w*Math.cos(2*Math.PI*(p-.5));
