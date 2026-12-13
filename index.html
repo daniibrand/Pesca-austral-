@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="app-version" content="7">
+<meta name="app-version" content="8">
 <meta name="theme-color" content="#cfe8fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -219,6 +219,8 @@ function drawTide(ex,t0,maj){
  const top=Math.max(13,Math.ceil(Math.max(...ex.map(e=>e.h)))),bot=0;
  const X=t=>pl+(t-t0)/(24*H)*(W-pl-pr),Y=v=>Hh-pb-(v-bot)/(top-bot)*(Hh-pt-pb);
  let d='',vals=[];for(let t=t0;t<=t0+24*H;t+=10*M){const v=tideAt(ex,t);if(v!=null){vals.push(v);d+=(d?'L':'M')+X(t).toFixed(1)+','+Y(v).toFixed(1)}}
+ const fishes=maj.map(m=>{const a=X(Math.max(m.a,t0)),b=X(Math.min(m.b,t0+24*H));if(b-a<14)return'';const cx=(a+b)/2;
+  return [0,1,2].map(i=>`<g transform="translate(${cx-9.5+(i%2?3:-3)} ${pt+2+i*13}) scale(.56)" stroke="#2b2540" stroke-width="1.6" stroke-linejoin="round">${ICN.fish}</g>`).join('')}).join('');
  const bands=maj.map(m=>`<rect x="${X(Math.max(m.a,t0))}" y="${pt}" width="${Math.max(0,X(Math.min(m.b,t0+24*H))-X(Math.max(m.a,t0)))}" height="${Hh-pt-pb}" fill="#f59ab5" opacity=".4"/>`).join('');
  let grid='';for(let v=0;v<=top;v+=2)grid+=`<line x1="${pl}" x2="${W-pr}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2b2540" stroke-opacity=".12"/><text x="${pl-6}" y="${Y(v)+4}" fill="#5d5677" font-size="11" text-anchor="end">${v} m</text>`;
  const ticks=[0,6,12,18,24].map(h=>`<text x="${X(t0+h*H)}" y="${Hh-6}" fill="#5d5677" font-size="11" text-anchor="middle">${String(h%24).padStart(2,'0')}h</text>`).join('');
@@ -235,7 +237,7 @@ function drawTide(ex,t0,maj){
   <text x="${bx+6}" y="${(Y(mx)+Y(mn))/2+12}" font-size="10" fill="#5d5677">sube y baja</text>`;
   $('trange').innerHTML=`${t0===dayStart(0)?'Hoy':'Ese día'} el agua sube y baja <b>${fm(dif)} metros</b>: de ${fm(mn)} m en la bajamar a ${fm(mx)} m en la pleamar.`;
  }
- svg.innerHTML=grid+bands+`<g filter="url(#wcs)"><path d="${d}L${X(t0+24*H)},${Y(0)}L${X(t0)},${Y(0)}z" fill="#8cc4ec" opacity=".55"/></g><path d="${d}" fill="none" stroke="#2f6fa6" stroke-width="3" filter="url(#wcl)"/>`+rng+dots+nl+ticks;
+ svg.innerHTML=grid+bands+`<g filter="url(#wcs)"><path d="${d}L${X(t0+24*H)},${Y(0)}L${X(t0)},${Y(0)}z" fill="#8cc4ec" opacity=".55"/></g><path d="${d}" fill="none" stroke="#2f6fa6" stroke-width="3" filter="url(#wcl)"/>`+rng+fishes+dots+nl+ticks;
 }
 
 // --- índice ---
@@ -334,7 +336,7 @@ function render(){
   return `<div><span class="mute">${hi?'Pleamar':'Bajamar'}</span><br><b>${hm(e.t)}</b> <span class="h">${fm(e.h,2)} m</span></div>`}).join('');
  const has=day.length>0;
  $('tsrc').textContent=has?'Fuente SHN':'Sin tabla SHN';$('tsrc').className='src'+(has?'':' warn');
- $('tnote').textContent=has?`Puerto SHN: ${PORTS[port].name}. Alturas sobre el plano de reducción de la carta. Franjas rosas: períodos mayores.${SHN.actualizado?' Tablas actualizadas el '+SHN.actualizado+'.':''}`:`No hay datos SHN cargados para esta fecha en ${PORTS[port].name}.`;
+ $('tnote').textContent=has?`Puerto SHN: ${PORTS[port].name}. Alturas sobre el plano de reducción de la carta. Franjas rosas con peces: períodos mayores, los horarios de más pesca.${SHN.actualizado?' Tablas actualizadas el '+SHN.actualizado+'.':''}`:`No hay datos SHN cargados para esta fecha en ${PORTS[port].name}.`;
  const st=SunCalc.getTimes(new Date(t0+12*H),s.lat,s.lon);
  const dl=(+st.sunset-+st.sunrise)/M;
  $('sun').innerHTML=card('Amanecer',hm(st.sunrise))+card('Atardecer',hm(st.sunset))+card('Luz de día',`${Math.floor(dl/60)} h ${Math.round(dl%60)} min`)+card('Hora dorada',hm(st.goldenHour));
