@@ -64,7 +64,12 @@ def bajar(s, puerto, y, m):
             r = s.get(URL, params={"anio": y, "puerto": puerto, "mes": m}, timeout=90, headers={"Referer": FORM})
             r.raise_for_status()
             r.encoding = "utf-8"
-            return parsear(r.text, y, m)
+            ev = parsear(r.text, y, m)
+            if not ev:
+                t = re.sub(r"\s+", " ", BeautifulSoup(r.text, "html.parser").get_text(" "))
+                print(f"  [diag] {puerto} {y}-{m:02d} HTTP {r.status_code} {len(r.text)} bytes, tm-pleas={'tm-pleas' in r.text}, url={r.url}")
+                print("  [diag] texto:", t[:400])
+            return ev
         except requests.RequestException as ex:
             ultimo = ex
             time.sleep(20 * (intento + 1))
