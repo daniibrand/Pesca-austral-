@@ -57,22 +57,42 @@ def controlar(ev, y, m):
             raise ValueError(f"{y}-{m:02d}: pleamar/bajamar no alternan en {ev[i]['t']}")
 
 
+API = "https://api.shn.gob.ar/tablas-marea"  # API pública que usa la página del SHN desde el navegador
+
+
+def desde_api(s, puerto, y, m):
+    r = s.get(f"{API}/{puerto}/{y}", params={"mes": m}, timeout=90,
+              headers={"Origin": "https://www.hidro.gov.ar", "Referer": FORM, "Accept": "application/json"})
+    if r.status_code == 404:
+        return []
+    r.raise_for_status()
+    d = r.json()
+    pref = f"{y:04d}-{m:02d}"
+    out = []
+    for a in d.get("alturas") or []:
+        fh, h = a.get("fechaHora"), a.get("altura")
+        if fh and h is not None and fh.startswith(pref):
+            out.append({"t": fh[:16] + ":00-03:00", "h": round(float(h), 2)})
+    out.sort(key=lambda e: e["t"])
+    return out
+
+
 def bajar(s, puerto, y, m):
     ultimo = None
     for intento in range(4):  # el SHN a veces tarda en responder: reintenta con espera creciente
         try:
+            ev = desde_api(s, puerto, y, m)
+            if ev:
+                return ev
+            # respaldo: página HTML (por si algún día vuelve a venir armada desde el servidor)
             r = s.get(URL, params={"anio": y, "puerto": puerto, "mes": m}, timeout=90, headers={"Referer": FORM})
             r.raise_for_status()
             r.encoding = "utf-8"
-            ev = parsear(r.text, y, m)
-            if not ev:
-                t = re.sub(r"\s+", " ", BeautifulSoup(r.text, "html.parser").get_text(" "))
-                print(f"  [diag] {puerto} {y}-{m:02d} HTTP {r.status_code} {len(r.text)} bytes, tm-pleas={'tm-pleas' in r.text}, url={r.url}")
-                print("  [diag] texto:", t[:400])
-            return ev
-        except requests.RequestException as ex:
+            return parsear(r.text, y, m)
+        except (requests.RequestException, ValueError) as ex:
             ultimo = ex
-            time.sleep(20 * (intento + 1))
+            print(f"  reintento {intento + 1} {puerto} {y}-{m:02d}: {str(ex)[:160]}")
+            time.sleep(15 * (intento + 1))
     raise ultimo
 
 
