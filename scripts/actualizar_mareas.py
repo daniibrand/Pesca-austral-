@@ -4,13 +4,13 @@ Corre solo desde GitHub Actions. Baja el mes actual y los 2 siguientes para cada
 Si el SHN todavía no publicó un mes (por ejemplo el año siguiente), lo saltea sin error.
 Falla (y GitHub avisa por mail) solo si no pudo leer NINGÚN mes, o si los datos no pasan los controles.
 """
-import json, re, sys, datetime as dt
+import json, re, sys, time, datetime as dt
 from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
 
-URL = "https://www.hidro.gov.ar/oceanografia/Tmareas/RE_TablasDeMarea.asp"
-FORM = "https://www.hidro.gov.ar/oceanografia/Tmareas/Form_TMareas.asp?op=1"
+URL = "https://www.hidro.gov.ar/oceanografia/Tmareas/tabla-mareas.asp"  # formato nuevo del SHN (dic-2026): GET anio, puerto, mes
+FORM = "https://www.hidro.gov.ar/oceanografia/Tmareas/tabla-mareas.asp?op=1"
 PUERTOS = {"LOYO": "PUNTA LOYOLA (Muelle Presidente Illia)", "TURB": "MUELLE EL TURBIO (Puerto Río Gallegos)"}
 ARCHIVO = Path(__file__).resolve().parent.parent / "data" / "mareas.json"
 HOY = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=3)).date()  # hora Argentina
@@ -26,24 +26,22 @@ def meses(n=3):
 
 
 def parsear(html, y, m):
-    """Lee las tablas DIA | HORA:MIN | ALTURA (m). El día solo aparece en la primera fila de cada fecha."""
+    """Lee la tabla 'Pleamares y bajamares' (table.tm-pleas): Día | Sem. | 1.º | 2.º | 3.º | 4.º.
+    Cada celda trae 'Pleamar 00:17 11,03' o 'Bajamar 06:58 3,17'."""
     soup = BeautifulSoup(html, "html.parser")
-    out, dia = [], None
-    for tabla in soup.find_all("table"):
-        heads = [th.get_text(strip=True).upper() for th in tabla.find_all("th")]
-        if not heads or "DIA" not in heads[0] or not any("ALTURA" in h for h in heads):
-            continue
-        for tr in tabla.find_all("tr"):
-            td = [c.get_text(strip=True) for c in tr.find_all("td")]
-            if len(td) < 3:
+    out = []
+    for tabla in soup.select("table.tm-pleas"):
+        for tr in tabla.select("tbody tr"):
+            td = [c.get_text(" ", strip=True) for c in tr.find_all("td")]
+            if len(td) < 3 or not td[0].isdigit():
                 continue
-            if td[0]:
-                dia = int(td[0])
-            if dia is None or not re.fullmatch(r"\d{1,2}:\d{2}", td[1]):
-                continue
-            h = float(td[2].replace(",", "."))
-            hh, mm = td[1].split(":")
-            out.append({"t": f"{y:04d}-{m:02d}-{dia:02d}T{int(hh):02d}:{mm}:00-03:00", "h": h})
+            dia = int(td[0])
+            for cel in td[2:]:
+                mt = re.search(r"(\d{1,2}):(\d{2})\s+(-?\d+,\d+)", cel)
+                if mt:
+                    hh, mm, h = int(mt.group(1)), mt.group(2), float(mt.group(3).replace(",", "."))
+                    out.append({"t": f"{y:04d}-{m:02d}-{dia:02d}T{hh:02d}:{mm}:00-03:00", "h": h})
+    out.sort(key=lambda e: e["t"])
     return out
 
 
@@ -60,11 +58,17 @@ def controlar(ev, y, m):
 
 
 def bajar(s, puerto, y, m):
-    r = s.post(URL, data={"FAnio": str(y), "FMes": f"{m:02d}", "Localidad": puerto}, timeout=60,
-               headers={"Referer": FORM})
-    r.raise_for_status()
-    r.encoding = r.apparent_encoding or "utf-8"
-    return parsear(r.text, y, m)
+    ultimo = None
+    for intento in range(4):  # el SHN a veces tarda en responder: reintenta con espera creciente
+        try:
+            r = s.get(URL, params={"anio": y, "puerto": puerto, "mes": m}, timeout=90, headers={"Referer": FORM})
+            r.raise_for_status()
+            r.encoding = "utf-8"
+            return parsear(r.text, y, m)
+        except requests.RequestException as ex:
+            ultimo = ex
+            time.sleep(20 * (intento + 1))
+    raise ultimo
 
 
 def main():
@@ -72,7 +76,10 @@ def main():
     ports = {k: {e["t"]: e for e in datos.get("ports", {}).get(k, [])} for k in PUERTOS}
     s = requests.Session()
     s.headers["User-Agent"] = "Mozilla/5.0 (pesca-austral; actualizacion mensual de tablas de marea)"
-    s.get(FORM, timeout=60)
+    try:
+        s.get(FORM, timeout=90)
+    except requests.RequestException:
+        pass
     leidos, errores = [], []
     for y, m in meses():
         for p in PUERTOS:
